@@ -215,6 +215,16 @@ function list(o, mode = "") {
 }
 const word='<span class="word">共达<small>GONGDA</small></span>';
 const shortcuts=[["waypoints","通道",2],["arrow-up-down","电梯",1],["bath","卫生间",3],["building-2","建筑",0]];
+const quickTitles=["建筑","电梯","通道 · 坡道入口","卫生间"];
+function quickResults(){
+  const type = s.filter ? types[s.filter-1] : "分栋";
+  const results = all.filter(o=>o.type===type);
+  const notice = type==="卫生间" ? E("以下为普通卫生间的位置，无障碍配置待核实。") : "";
+  return notice + (groups.map((g,i)=>{
+    const matches=results.filter(o=>group(o.k)===i);
+    return matches.length ? H(g)+P(matches.map(o=>list(o)).join("")) : "";
+  }).join("") || E("暂无相关记录。"));
+}
 function front(){
 return '<header class="bar mast"><strong>'+logo+word+'</strong>'+B('to:settings',I('accessibility')+'无障碍','access')+'<span>'+I('map-pin')+'大学城校区</span></header>'+
 '<div class="scene"><div>重庆师范大学 · 大学城校区<h1>欢迎来到重庆师范大学</h1>校园无障碍设施查询与信息服务</div></div>'+
@@ -601,7 +611,7 @@ const views = {
   receipt: receiptView,
   track: trackView,
   progress: progressView,
-  home:front,
+  home:front, quick:quickResults,
   find: atlas,directory:atlas,
   site,
   license:()=>H("Lucide 图标库") + P('<article><b>Lucide v0.468.0 · ISC</b><p>共达使用 Lucide 图标。部分图标来自 Cole Bemis 的 Feather 项目，其余由 Lucide 贡献者提供。</p></article>') + H("许可证原文") + P('<article lang="en" style="white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65">'+esc(`ISC License
@@ -651,7 +661,7 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
     E("在楼栋、入口和设施详情中朗读。可用性取决于设备的中文语音支持。") +
     H("朗读语速")+tabs(["0.75×","1×","1.25×","1.5×"],db.speed,"speed","seg")+
     H("操作与认知辅助")+P(toggle("focusBold","增强键盘焦点","focus")+toggle("tips","显示操作提示","info"))+
-    H("通行偏好")+P(types.map(t=>toggle("pref"+t,"优先显示"+t,icons[t])).join(""))+E("优先排列地图下的设施列表，坡道偏好还会调整楼栋入口顺序。")+
+    H("通行偏好")+P(types.map(t=>toggle("pref"+t,"优先显示"+t,icons[t])).join(""))+E("优先排列地图中打开的设施列表，坡道偏好还会调整楼栋入口顺序。")+
     H("关于") + P(row("to:license","file-text","开源许可证","Lucide · ISC"))+
     B("reset", "恢复默认设置", "link"),
   font: () =>
@@ -739,7 +749,7 @@ function render() {
   stop();
   style();
   let p = s.p,
-    t = p === "site" ? groups[group(s.k)] : heading[p],
+    t = p === "site" ? groups[group(s.k)] : p==="quick" ? quickTitles[s.filter] : heading[p],
     root = ["home","find","community","me"].includes(p);
   document.title = t + " · 共达";
   let head =
@@ -964,7 +974,7 @@ document.addEventListener("click", (e) => {
         return;
       }
       return go(x);
-    case "quick": return go("find",{filter:i});
+    case "quick": return go("quick",{filter:i});
     case "directory":return go("directory",{filter:s.filter||0});case "jump":s.n=i;break;case "spot":s.n=s.n===i?null:i;break;
     case "dismiss":s.n=null;break;
     case "center":s.n=null;s.scale=1;break;
